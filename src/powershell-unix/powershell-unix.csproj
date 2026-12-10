@@ -17,6 +17,17 @@
     <RuntimeHostConfigurationOption Include="System.GC.RegionRange" Value="4294967296" />
   </ItemGroup>
 
+  <Target Name="SelectPowerShellAppHost"
+          BeforeTargets="_GetAppHostPaths"
+          Condition="'$(UseAppHost)' == 'true' And ('$(AppHostRuntimeIdentifier)' == 'linux-x64' Or '$(AppHostRuntimeIdentifier)' == 'linux-arm64')">
+    <PropertyGroup>
+      <!-- The SDK resolves AppHostRuntimeIdentifier in _GetAppHostPaths dependencies. -->
+      <AppHostSourcePath>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', '..', 'tools', 'apphost', '$(AppHostRuntimeIdentifier)', 'apphost'))</AppHostSourcePath>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(AppHostSourcePath)')"
+           Text="The PowerShell AppHost template for $(AppHostRuntimeIdentifier) is missing. Run tools/apphost/build.sh --rid $(AppHostRuntimeIdentifier) before building PowerShell." />
+  </Target>
+
   <ItemGroup>
     <Compile Include="..\powershell\Program.cs" Exclude="bin\**;obj\**;**\*.xproj;packages\**" />
     <Content Include="..\Modules\Unix\**\*;..\Modules\Shared\**\*" >

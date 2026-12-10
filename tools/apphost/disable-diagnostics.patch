@@ -1,0 +1,31 @@
+--- a/src/native/corehost/apphost/apphost.c
++++ b/src/native/corehost/apphost/apphost.c
+@@ -18,6 +18,10 @@
+ #include <stdio.h>
+ #include <inttypes.h>
+
++#if defined(__linux__)
++#include <errno.h>
++#endif
++
+ #if defined(FEATURE_STATIC_HOST)
+ extern void apphost_static_init(void);
+ #endif
+@@ -377,6 +381,17 @@
+     apphost_buffer_errors();
+ #endif
+
++#if defined(__linux__)
++    // Preserve explicit settings while disabling diagnostic IPC by default.
++    if (setenv("POWERSHELL_DIAGNOSTICS_OPTOUT", "1", 0) != 0 ||
++        setenv("DOTNET_EnableDiagnostics", "0", 0) != 0)
++    {
++        trace_error(_X("Failed to set the default diagnostics environment variables: %s"), strerror(errno));
++        trace_flush();
++        return HostApiFailed;
++    }
++#endif
++
+     int exit_code = exe_start(argc, argv);
+
+     trace_flush();
