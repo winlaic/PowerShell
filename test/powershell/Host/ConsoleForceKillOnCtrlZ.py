@@ -57,7 +57,7 @@ while True:
 
 class Console:
     def __init__(self, enabled=True, hooks=False, psreadline=False, noninteractive=False,
-                 native_exit_policy=False, startup=None, noexit=False):
+                 native_error_action_stop=False, startup=None, noexit=False):
         self.temporary = tempfile.TemporaryDirectory(prefix="pwsh-ctrl-z-test-")
         self.directory = Path(self.temporary.name)
         self.helper = self.directory / "helper.py"
@@ -67,12 +67,12 @@ class Console:
         features = [FEATURE] if enabled else []
         if hooks:
             features.append("PSConsoleCommandLineHooks")
-        if native_exit_policy:
-            features.append("PSNativeCommandThrowOnNonZeroExit")
         settings.write_text(json.dumps({"ExperimentalFeatures": features}))
         bootstrap = self.directory / "bootstrap.ps1"
         script = "" if psreadline else "Remove-Module PSReadLine -ErrorAction Ignore\n"
         script += "function prompt { 'CTRLZ_TEST> ' }\n"
+        if native_error_action_stop:
+            script += "$PSNativeCommandUseErrorActionPreference = $true\n$ErrorActionPreference = 'Stop'\n"
         if hooks:
             script += """
 Register-PSConsoleCommandLineHook -Name test -Finished {
@@ -261,11 +261,11 @@ class ForceKillTests(unittest.TestCase):
             self.assertFalse((console.directory / "unreachable").exists())
             console.next_command()
 
-    def test_force_kill_stops_following_statements_without_native_exit_policy(self):
+    def test_force_kill_stops_following_statements_without_native_error_action_stop(self):
         for hooks in (False, True):
             with self.subTest(hooks=hooks), Console(hooks=hooks) as console:
-                # Repeat with readiness gates, without a preceding Ctrl+C or the native-exit
-                # policy: either would independently stop the script and conceal the race.
+                # Repeat with readiness gates, without a preceding Ctrl+C or native error
+                # action Stop: either would independently stop the script and conceal the race.
                 for attempt in range(10):
                     mode = "plain" + str(attempt)
                     unreachable = "unreachable" + str(attempt)
@@ -384,8 +384,8 @@ class ForceKillTests(unittest.TestCase):
             self.assertEqual(before[3] & termios.ECHO, after[3] & termios.ECHO)
             console.next_command()
 
-    def test_hooks_report_cancelled_with_native_exit_policy(self):
-        with Console(hooks=True, native_exit_policy=True) as console:
+    def test_hooks_report_cancelled_with_native_error_action_stop(self):
+        with Console(hooks=True, native_error_action_stop=True) as console:
             console.send(console.native("plain", "; " + console.marker("unreachable")))
             console.wait_file("plain.json")
             console.ctrl_z()

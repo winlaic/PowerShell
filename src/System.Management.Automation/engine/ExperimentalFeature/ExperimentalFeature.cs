@@ -21,7 +21,6 @@ namespace System.Management.Automation
 
         internal const string EngineSource = "PSEngine";
         internal const string PSSerializeJSONLongEnumAsNumber = nameof(PSSerializeJSONLongEnumAsNumber);
-        internal const string PSNativeCommandThrowOnNonZeroExit = nameof(PSNativeCommandThrowOnNonZeroExit);
         internal const string PSProfileDSCResource = "PSProfileDSCResource";
 
         #endregion
@@ -111,9 +110,6 @@ namespace System.Management.Automation
                 new ExperimentalFeature(
                     name: "PSConsoleForceKillOnCtrlZ",
                     description: "Force-stop the foreground console command on Ctrl+Z on Linux and macOS."),
-                new ExperimentalFeature(
-                    name: PSNativeCommandThrowOnNonZeroExit,
-                    description: "Throw a terminating error when a native command exits with a non-zero code."),
                 new ExperimentalFeature(
                     name: "PSConsoleCommandLineHooks",
                     description: "Synchronous lifecycle hooks for complete local console command lines."),

@@ -1162,38 +1162,32 @@ namespace System.Management.Automation
 
                     this.commandRuntime.PipelineProcessor.ExecutionFailed = true;
 
-                    // The experimental policy affects only native exit failures, without
-                    // changing preferences for ordinary PowerShell errors.
-                    bool throwOnNonZeroExit = ExperimentalFeature.IsEnabled(ExperimentalFeature.PSNativeCommandThrowOnNonZeroExit);
-                    if (!throwOnNonZeroExit)
+                    // We send telemetry information only if the feature is enabled.
+                    // This shouldn't be done once, because it's a run-time check we should send telemetry every time.
+                    // Report on the following conditions:
+                    // - The variable is not present
+                    // - The value is not set (variable is null)
+                    // - The value is set to true or false
+                    bool useDefaultSetting;
+                    bool nativeErrorActionPreferenceSetting = Command.Context.GetBooleanPreference(
+                        SpecialVariables.PSNativeCommandUseErrorActionPreferenceVarPath,
+                        defaultPref: false,
+                        out useDefaultSetting);
+
+                    // The variable is unset
+                    if (useDefaultSetting)
                     {
-                        // We send telemetry information only if the feature is enabled.
-                        // This shouldn't be done once, because it's a run-time check we should send telemetry every time.
-                        // Report on the following conditions:
-                        // - The variable is not present
-                        // - The value is not set (variable is null)
-                        // - The value is set to true or false
-                        bool useDefaultSetting;
-                        bool nativeErrorActionPreferenceSetting = Command.Context.GetBooleanPreference(
-                            SpecialVariables.PSNativeCommandUseErrorActionPreferenceVarPath,
-                            defaultPref: false,
-                            out useDefaultSetting);
+                        ApplicationInsightsTelemetry.SendExperimentalUseData("PSNativeCommandErrorActionPreference", "unset");
+                        return;
+                    }
 
-                        // The variable is unset
-                        if (useDefaultSetting)
-                        {
-                            ApplicationInsightsTelemetry.SendExperimentalUseData("PSNativeCommandErrorActionPreference", "unset");
-                            return;
-                        }
+                    // Send the value that was set.
+                    ApplicationInsightsTelemetry.SendExperimentalUseData("PSNativeCommandErrorActionPreference", nativeErrorActionPreferenceSetting.ToString());
 
-                        // Send the value that was set.
-                        ApplicationInsightsTelemetry.SendExperimentalUseData("PSNativeCommandErrorActionPreference", nativeErrorActionPreferenceSetting.ToString());
-
-                        // if it was explicitly set to false, return
-                        if (!nativeErrorActionPreferenceSetting)
-                        {
-                            return;
-                        }
+                    // if it was explicitly set to false, return
+                    if (!nativeErrorActionPreferenceSetting)
+                    {
+                        return;
                     }
 
                     const string errorId = nameof(CommandBaseStrings.ProgramExitedWithNonZeroCode);
@@ -1217,9 +1211,7 @@ namespace System.Management.Automation
                         errorId);
 
                     var errorRecord = new ErrorRecord(exception, errorId, ErrorCategory.NotSpecified, targetObject: Path);
-                    this.commandRuntime._WriteErrorSkipAllowCheck(
-                        errorRecord,
-                        actionPreference: throwOnNonZeroExit ? ActionPreference.Stop : null);
+                    this.commandRuntime._WriteErrorSkipAllowCheck(errorRecord);
                 }
             }
             catch (Win32Exception e)

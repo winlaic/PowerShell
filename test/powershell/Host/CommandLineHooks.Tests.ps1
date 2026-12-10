@@ -19,10 +19,8 @@ Describe 'Experimental console command line hooks' -Tags CI -Skip:$skipForUserCo
         $powershell = Join-Path $PSHOME $(if ($IsWindows) { 'pwsh.exe' } else { 'pwsh' })
         $enabledSettings = Join-Path $TestDrive 'enabled.json'
         $disabledSettings = Join-Path $TestDrive 'disabled.json'
-        $nativeExitSettings = Join-Path $TestDrive 'native-exit.json'
         '{"ExperimentalFeatures":["PSConsoleCommandLineHooks"]}' | Set-Content $enabledSettings
         '{"ExperimentalFeatures":[]}' | Set-Content $disabledSettings
-        '{"ExperimentalFeatures":["PSConsoleCommandLineHooks","PSNativeCommandThrowOnNonZeroExit"]}' | Set-Content $nativeExitSettings
         $bootstrap = Join-Path $TestDrive 'bootstrap.ps1'
         @'
 # Redirected-input tests use the built-in reader; real terminal tests exercise PSReadLine separately.
@@ -92,7 +90,7 @@ $Error.Clear()
             $gateFile = "$eventsFile.gate"
             $startInfo = [Diagnostics.ProcessStartInfo]::new()
             $startInfo.FileName = $powershell
-            $settings = if ($Mode -eq 'FeatureOff') { $disabledSettings } elseif ($Mode -eq 'NativeExitPolicy') { $nativeExitSettings } else { $enabledSettings }
+            $settings = if ($Mode -eq 'FeatureOff') { $disabledSettings } else { $enabledSettings }
             foreach ($argument in @('-SettingsFile', $settings, '-NoLogo', '-NoProfile', '-NoExit', '-File', $bootstrap)) {
                 $startInfo.ArgumentList.Add($argument)
             }
@@ -195,9 +193,9 @@ $Error.Clear()
         $finished[2].Data.NativeExitCode | Should -BeNullOrEmpty
     }
 
-    It 'Reports native policy termination and accepts the next interactive command' {
-        $result = Invoke-HookedConsole -Mode NativeExitPolicy -Lines @(
-            '& $env:HOOK_TEST_PWSH -NoProfile -Command "exit 7"; "UNREACHABLE"'
+    It 'Reports native ErrorActionPreference termination and accepts the next interactive command' {
+        $result = Invoke-HookedConsole -Lines @(
+            '$PSNativeCommandUseErrorActionPreference = $true; $ErrorActionPreference = "Stop"; & $env:HOOK_TEST_PWSH -NoProfile -Command "exit 7"; "UNREACHABLE"'
             '"AFTER:$LASTEXITCODE"'
         )
         $result.Events.Count | Should -Be 4
