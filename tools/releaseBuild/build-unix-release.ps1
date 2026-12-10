@@ -51,7 +51,7 @@ try {
         foreach ($Rid in $Runtime) {
             Write-Host "[Release] Building $Rid from $SourceCommit."
             $PublishPath = "$OutputDirectory/$Rid"
-            Start-PSBuild -Configuration Release -Runtime $Rid -Output $PublishPath -Restore
+            Start-PSBuild -Configuration Release -Runtime $Rid -Output $PublishPath -Restore -ResGen
             if (-not (Test-Path "$PublishPath/pwsh")) { throw "Missing $Rid executable." }
             $Platform, $Architecture = $Rid -split '-'
             $NativeExtension = if ($Platform -eq 'osx') { 'dylib' } else { 'so' }
