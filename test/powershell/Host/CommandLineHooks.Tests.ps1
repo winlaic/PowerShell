@@ -14,7 +14,9 @@ if ($IsWindows) {
     }
 }
 
-Describe 'Experimental console command line hooks' -Tags CI -Skip:$skipForUserConfiguration {
+if ($skipForUserConfiguration) { return }
+
+Describe 'Experimental console command line hooks' -Tags CI {
     BeforeAll {
         $powershell = Join-Path $PSHOME $(if ($IsWindows) { 'pwsh.exe' } else { 'pwsh' })
         $enabledSettings = Join-Path $TestDrive 'enabled.json'
@@ -131,7 +133,7 @@ $Error.Clear()
                 $process.StandardInput.Close()
                 if (!$process.WaitForExit(30000)) { throw 'Console hook test timed out' }
                 $events = if (Test-Path -LiteralPath $eventsFile) {
-                    Get-Content -LiteralPath $eventsFile | ForEach-Object { $_ | ConvertFrom-Json }
+                    Get-Content -LiteralPath $eventsFile | ForEach-Object { $_ | ConvertFrom-Json -DateKind Offset }
                 }
                 [pscustomobject]@{
                     Events = @($events)
